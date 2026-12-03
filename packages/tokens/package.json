@@ -1,0 +1,21 @@
+{
+  "name": "@workhub/tokens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "node config.mjs"
+  },
+  "keywords": [ ],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "style-dictionary": "^5.8.0"
+  },
+  "exports": {
+    "./variables.css": "./dist/variables.css"
+  }
+}

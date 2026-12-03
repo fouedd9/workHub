@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "@workhub/tokens/variables.css";
+
+@source "./";
+
+@theme inline {
+  --color-brand: var(--color-primary);
+  --color-brand-sidebar: var(--color-sidebar);
+  --color-brand-background: var(--color-background);
+  --color-brand-success: var(--color-success);
+
+  --spacing-token-sm: var(--spacing-sm);
+  --spacing-token-md: var(--spacing-md);
+  --spacing-token-lg: var(--spacing-lg);
+
+  --radius-token-sm: var(--radius-sm);
+  --radius-token-md: var(--radius-md);
+  --radius-token-lg: var(--radius-lg);
+}
