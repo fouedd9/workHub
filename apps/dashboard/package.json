@@ -13,6 +13,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-query-devtools": "^5.108.4",
+    "@workhub/api": "workspace:*",
     "@workhub/tokens": "workspace:*",
     "@workhub/ui": "workspace:*",
     "react": "^19.3.1",
