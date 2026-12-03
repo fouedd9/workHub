@@ -1,0 +1,128 @@
+openapi: 3.0.3
+
+info:
+  title: WorkHub API
+  version: 1.0.0
+
+servers:
+  - url: https://dummyjson.com
+paths:
+  /users/search:
+    get:
+      summary: Search employees
+      operationId: getEmployees
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+
+        - name: limit
+          in: query
+          required: true
+          schema:
+            type: integer
+
+        - name: skip
+          in: query
+          required: true
+          schema:
+            type: integer
+
+      responses:
+        "200":
+          description: Employees retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeesResponse"
+
+  /users/{id}:
+    get:
+      summary: Get employee by id
+      operationId: getEmployeeById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+
+      responses:
+        "200":
+          description: Employee retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+    delete:
+      summary: Delete employee by id
+      operationId: deleteEmployee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+
+      responses:
+        "200":
+          description: Employee deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedEmployee"
+
+components:
+  schemas:
+    Employee:
+      type: object
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - image
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        image:
+          type: string
+    EmployeesResponse:
+      type: object
+      required:
+        - users
+        - total
+        - skip
+        - limit
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/Employee"
+        total:
+          type: integer
+        skip:
+          type: integer
+        limit:
+          type: integer
+    DeletedEmployee:
+      allOf:
+        - $ref: "#/components/schemas/Employee"
+        - type: object
+          required:
+            - isDeleted
+            - deletedOn
+          properties:
+            isDeleted:
+              type: boolean
+            deletedOn:
+              type: string
+              format: date-time

@@ -3,13 +3,12 @@ import { ErrorBoundary } from "react-error-boundary";
 import ChartErrorFallback from "../components/ChartErrorFallback";
 import { EmployeeChart } from "../components/EmployeeChart";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getEmployees } from "../api/employees";
+import { getEmployees, deleteEmployee } from "@workhub/api";
+import type { EmployeesResponse } from "@workhub/api";
 import { Button } from "@workhub/ui";
 import { useDebounce } from "../hooks/useDebounce";
 import { useMutation } from "@tanstack/react-query";
-import { deleteEmployee } from "../api/employees";
 import { queryClient } from "../lib/queryClient";
-import type { EmployeesResponse } from "../types/employee";
 
 function EmployeesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -39,7 +38,7 @@ function EmployeesPage() {
     placeholderData: keepPreviousData,
   });
   const totalPages = Math.ceil((employees?.total ?? 0) / limit);
-  if (!isPending) console.log({ employees });
+
   function updateParam(key: "search" | "status" | "page", value: string) {
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);
@@ -154,6 +153,7 @@ function EmployeesPage() {
               <th className="w-2">Avatar</th>
               <th className="w-3xs">Employee</th>
               <th>Email</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
