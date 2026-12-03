@@ -2,10 +2,14 @@ import { useSearchParams } from "react-router";
 import { ErrorBoundary } from "react-error-boundary";
 import ChartErrorFallback from "../components/ChartErrorFallback";
 import { EmployeeChart } from "../components/EmployeeChart";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getEmployees } from "../api/employees";
 import { Button } from "@workhub/ui";
 import { useDebounce } from "../hooks/useDebounce";
+import { useMutation } from "@tanstack/react-query";
+import { deleteEmployee } from "../api/employees";
+import { queryClient } from "../lib/queryClient";
+import type { EmployeesResponse } from "../types/employee";
 
 function EmployeesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -13,33 +17,98 @@ function EmployeesPage() {
   const search = searchParams.get("search") ?? "";
   const status = searchParams.get("status") ?? "all";
   const debouncedSearch = useDebounce(search, 500);
-  const page = Number(searchParams.get("page") ?? "1");
+  const rawPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
   const limit = 10;
+  // GET EMPLOYEES
   const {
     data: employees,
     isError,
     isPending,
     isFetching,
     error,
+    isPlaceholderData,
     refetch,
   } = useQuery({
     queryKey: ["employees", debouncedSearch, page, limit],
     queryFn: () => getEmployees({ search: debouncedSearch, page, limit }),
     staleTime: 30 * 1000,
     gcTime: 60 * 1000,
-    refetchOnWindowFocus: true,
+    // refetchOnWindowFocus: true,
+    placeholderData: keepPreviousData,
   });
   const totalPages = Math.ceil((employees?.total ?? 0) / limit);
   if (!isPending) console.log({ employees });
   function updateParam(key: "search" | "status" | "page", value: string) {
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);
+      if (key === "search") {
+        params.set("page", "1");
+      }
       params.set(key, value);
       return params;
     });
   }
-  console.log({ employees });
+
+  // DELETE EMPLOYEES BY ID
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteEmployee,
+
+    onMutate: async (id) => {
+      const queryKey = ["employees", debouncedSearch, page, limit];
+
+      // 1. Cancel ongoing queries
+      await queryClient.cancelQueries({
+        queryKey: ["employees"],
+      });
+
+      // 2. Save previous data
+      const previousEmployees =
+        queryClient.getQueryData<EmployeesResponse>(queryKey);
+
+      // 3. Optimistic update
+      queryClient.setQueryData<EmployeesResponse>(queryKey, (oldData) => {
+        if (!oldData) return oldData;
+
+        const users = oldData.users.filter((user) => user.id !== id);
+
+        return {
+          ...oldData,
+          users,
+          total: oldData.total - (oldData.users.length - users.length),
+        };
+      });
+
+      // 4. Return rollback data
+      return { previousEmployees, queryKey };
+    },
+
+    onSuccess: (data) => {
+      console.log("Employee deleted", data);
+      alert("Employee deleted");
+    },
+
+    onError: (error, _id, onMutateResult) => {
+      // 5. Rollback
+      if (onMutateResult) {
+        queryClient.setQueryData<EmployeesResponse>(
+          onMutateResult.queryKey,
+          onMutateResult.previousEmployees,
+        );
+      }
+
+      console.error("Deletion failed", error.message);
+      alert("Deletion failed for the userID :" + _id);
+    },
+
+    // 6. Synchronize with the backend
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["employees"],
+      }),
+  });
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
@@ -106,6 +175,21 @@ function EmployeesPage() {
                   <td>
                     <span>{el.email}</span>
                   </td>
+                  <td>
+                    <td>
+                      <Button
+                        variant="danger"
+                        disabled={deleteMutation.isPending}
+                        isLoading={
+                          deleteMutation.isPending &&
+                          deleteMutation.variables === el.id
+                        }
+                        onClick={() => deleteMutation.mutate(el.id)}
+                      >
+                        Delete
+                      </Button>
+                    </td>
+                  </td>
                 </tr>
               );
             })}
@@ -127,7 +211,7 @@ function EmployeesPage() {
 
         <Button
           variant="outline"
-          disabled={page >= totalPages}
+          disabled={page >= totalPages || isPlaceholderData}
           onClick={() => updateParam("page", String(page + 1))}
         >
           Next

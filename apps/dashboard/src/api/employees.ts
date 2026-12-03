@@ -19,3 +19,15 @@ export const getEmployees = async ({
 
   return await data;
 };
+
+export async function deleteEmployee(id: number) {
+  const response = await fetch(`https://dummyjson.com/users/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to delete employee");
+  }
+
+  return response.json();
+}
